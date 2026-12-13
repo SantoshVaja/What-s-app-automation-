@@ -61,6 +61,33 @@ export interface ConversationWithMessages extends Conversation {
   selectedProductName: string | null;
 }
 
+export interface PublicCatalogResponse {
+  storeName: string;
+  sellerWhatsAppNumber: string;
+  products: Product[];
+}
+
+export const publicApi = {
+  getCatalog: () => request<PublicCatalogResponse>('/api/public/catalog'),
+  sendChat: (payload: {
+    customerPhone: string;
+    customerName: string;
+    messageText: string;
+    productHintId?: string;
+  }) =>
+    request<{
+      replyText: string;
+      selectedProductId: string | null;
+      awaitingConfirmation: boolean;
+      collectedAttributes: Record<string, string | number>;
+      draftOrder: Order | null;
+      submittedOrder: Order | null;
+    }>('/api/public/chat', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
 export const api = {
   getAuthStatus: () =>
     request<{ setupRequired: boolean; envOverrideActive: boolean }>('/api/auth/status'),
@@ -88,6 +115,11 @@ export const api = {
     }),
 
   getIntegrationsStatus: () => request<IntegrationStatus>('/api/integrations/status'),
+  testWhatsAppCloud: (toPhone: string, text?: string) =>
+    request<{ sent: boolean; externalMessageId?: string }>('/api/integrations/test-whatsapp', {
+      method: 'POST',
+      body: JSON.stringify({ toPhone, text }),
+    }),
   getSettings: () => request<SellerSettings>('/api/settings'),
   updateSettings: (updates: Partial<SellerSettings>) =>
     request<SellerSettings>('/api/settings', {

@@ -309,7 +309,13 @@ function createSeedData(): StoreData {
     settings: {
       storeName: 'StatusDesk Store',
       defaultCurrency: 'USD',
-      whatsappMode: WHATSAPP_MODE.MANUAL_ASSISTED,
+      whatsappMode:
+        process.env.WHATSAPP_ACCESS_TOKEN?.trim() &&
+        process.env.WHATSAPP_PHONE_NUMBER_ID?.trim() &&
+        process.env.WHATSAPP_APP_SECRET?.trim() &&
+        process.env.WHATSAPP_VERIFY_TOKEN?.trim()
+          ? WHATSAPP_MODE.CLOUD_API
+          : WHATSAPP_MODE.MANUAL_ASSISTED,
       sellerWhatsAppNumber: process.env.SELLER_WHATSAPP_NUMBER || '',
       n8nOrderWebhookUrl: process.env.N8N_ORDER_WEBHOOK_URL || '',
       n8nDecisionWebhookUrl: process.env.N8N_DECISION_WEBHOOK_URL || '',

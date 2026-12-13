@@ -235,6 +235,64 @@ export function createApp() {
     }
   });
 
+  // Public Customer Storefront & Free Automated Order Chat (for WhatsApp Status links)
+  const publicChatLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many messages. Please wait a moment.' },
+  });
+
+  app.get('/api/public/catalog', async (_req, res, next) => {
+    try {
+      const [products, settings] = await Promise.all([listProducts(false), getSellerSettings()]);
+      res.json({
+        storeName: settings.storeName,
+        sellerWhatsAppNumber: settings.sellerWhatsAppNumber,
+        products: products.filter((p) => p.active && p.stockQuantity > 0),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/public/chat', publicChatLimiter, async (req, res, next) => {
+    try {
+      const schema = z.object({
+        customerPhone: z.string().trim().min(5).max(30),
+        customerName: z.string().trim().min(1).max(80),
+        messageText: z.string().trim().min(1).max(1500),
+        productHintId: z.string().trim().max(80).optional(),
+      });
+      const parsed = schema.parse(req.body);
+
+      const turn = await processCustomerMessage({
+        customerPhone: parsed.customerPhone,
+        customerName: parsed.customerName,
+        messageText: parsed.messageText,
+        channel: 'manual_assisted',
+        productHintId: parsed.productHintId,
+      });
+
+      if (turn.submittedOrder && turn.rawApprovalToken) {
+        await notifySellerAndWorkflowsOnPendingOrder(req, turn.submittedOrder, turn.rawApprovalToken);
+      }
+
+      // Never return rawApprovalToken or reviewPageUrl to public customer callers
+      res.json({
+        replyText: turn.outboundMessage.body,
+        selectedProductId: turn.conversation.selectedProductId,
+        awaitingConfirmation: turn.conversation.awaitingConfirmation,
+        collectedAttributes: turn.conversation.collectedAttributes,
+        draftOrder: turn.draftOrder,
+        submittedOrder: turn.submittedOrder,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // One-time secure approval link endpoints
   app.get('/api/approvals/:token', approvalLimiter, async (req, res, next) => {
     try {
@@ -310,8 +368,14 @@ export function createApp() {
           externalMessageId: msg.messageId,
         });
 
-        if (settings.whatsappMode === WHATSAPP_MODE.CLOUD_API) {
-          await sendWhatsAppCloudText(msg.fromPhone, turn.outboundMessage.body);
+        if (
+          settings.whatsappMode === WHATSAPP_MODE.CLOUD_API ||
+          (process.env.WHATSAPP_ACCESS_TOKEN?.trim() && process.env.WHATSAPP_PHONE_NUMBER_ID?.trim())
+        ) {
+          const waSend = await sendWhatsAppCloudText(msg.fromPhone, turn.outboundMessage.body);
+          if (!waSend.sent) {
+            console.error('WhatsApp Cloud API outbound reply failed:', waSend.reason);
+          }
         }
 
         if (turn.submittedOrder && turn.rawApprovalToken) {
@@ -388,6 +452,24 @@ export function createApp() {
   // Protected Seller API Routes
   app.get('/api/integrations/status', requireSellerAuth, (_req, res) => {
     res.json(getIntegrationStatus());
+  });
+
+  app.post('/api/integrations/test-whatsapp', requireSellerAuth, async (req, res, next) => {
+    try {
+      const schema = z.object({
+        toPhone: z.string().trim().min(6).max(30),
+        text: z.string().trim().min(1).max(500).default('StatusDesk Cloud API connection test succeeded.'),
+      });
+      const { toPhone, text } = schema.parse(req.body);
+      const result = await sendWhatsAppCloudText(toPhone, text);
+      if (!result.sent) {
+        res.status(400).json({ sent: false, error: result.reason || 'Failed to send test message.' });
+        return;
+      }
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.get('/api/settings', requireSellerAuth, async (_req, res, next) => {

@@ -267,6 +267,28 @@ export function CatalogView({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
+              onClick={async () => {
+                const url = `${window.location.origin}/?shop=1`;
+                await navigator.clipboard.writeText(url);
+                setCopiedLinkId('store-shop');
+                setTimeout(() => setCopiedLinkId(null), 2000);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg whitespace-nowrap"
+            >
+              {copiedLinkId === 'store-shop' ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  Copied Store Link
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-3.5 h-3.5" />
+                  Free Status Store Link
+                </>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => api.downloadAuthenticatedFile('/api/products/template?format=csv', 'products_template.csv')}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg whitespace-nowrap"
             >
@@ -450,14 +472,36 @@ export function CatalogView({
                 </div>
               </div>
 
-              <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => openEditModal(product)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-slate-900 whitespace-nowrap"
                 >
                   <Pencil className="w-3.5 h-3.5" />
-                  Edit & Questions
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/?chat=${encodeURIComponent(product.id)}`;
+                    await navigator.clipboard.writeText(url);
+                    setCopiedLinkId(`chat-${product.id}`);
+                    setTimeout(() => setCopiedLinkId(null), 2000);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900 whitespace-nowrap"
+                >
+                  {copiedLinkId === `chat-${product.id}` ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Link2 className="w-3.5 h-3.5" />
+                      Auto-Chat Link
+                    </>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -471,7 +515,7 @@ export function CatalogView({
                     setCopiedLinkId(product.id);
                     setTimeout(() => setCopiedLinkId(null), 2000);
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-900 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
                 >
                   {copiedLinkId === product.id ? (
                     <>
@@ -481,7 +525,7 @@ export function CatalogView({
                   ) : (
                     <>
                       <Link2 className="w-3.5 h-3.5" />
-                      Status Link
+                      wa.me Link
                     </>
                   )}
                 </button>

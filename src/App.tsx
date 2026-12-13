@@ -3,6 +3,7 @@ import type { IntegrationStatus, Order, Product, SellerSettings } from '../share
 import { ApprovalTokenView } from './components/ApprovalTokenView';
 import { AuthGate } from './components/AuthGate';
 import { CatalogView } from './components/CatalogView';
+import { CustomerChatView } from './components/CustomerChatView';
 import { IntegrationsView } from './components/IntegrationsView';
 import { OrdersView } from './components/OrdersView';
 import { SalesDeskView } from './components/SalesDeskView';
@@ -14,6 +15,14 @@ export default function App() {
   const [approveToken, setApproveToken] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('approveToken');
+  });
+  const [customerChatProductId, setCustomerChatProductId] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('chat');
+  });
+  const [customerShopMode, setCustomerShopMode] = useState<boolean>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.has('chat') || params.has('shop');
   });
 
   const [authChecked, setAuthChecked] = useState(false);
@@ -95,6 +104,19 @@ export default function App() {
 
   if (approveToken) {
     return <ApprovalTokenView token={approveToken} onBackToDashboard={exitApprovalView} />;
+  }
+
+  if (customerShopMode) {
+    return (
+      <CustomerChatView
+        initialProductId={customerChatProductId}
+        onOpenSellerPortal={() => {
+          setCustomerShopMode(false);
+          setCustomerChatProductId(null);
+          window.history.pushState({}, '', '/');
+        }}
+      />
+    );
   }
 
   if (!authChecked) {

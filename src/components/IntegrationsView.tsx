@@ -18,6 +18,9 @@ export function IntegrationsView({
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [testPhone, setTestPhone] = useState(settings.sellerWhatsAppNumber || '');
+  const [testingWa, setTestingWa] = useState(false);
+  const [testWaResult, setTestWaResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
@@ -76,18 +79,18 @@ export function IntegrationsView({
         </p>
       </div>
 
-      {/* Honest WhatsApp Limitation Callout */}
+      {/* Honest WhatsApp Limitation & Free Mode Callout */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start gap-3.5">
         <Info className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-        <div className="text-sm text-slate-700 space-y-1">
+        <div className="text-sm text-slate-700 space-y-1.5">
           <p className="font-semibold text-slate-900">
-            Keeping Your Personal WhatsApp Safe & Available
+            100% Free Automation (No Paid APIs Required) & Personal WhatsApp Safety
           </p>
           <p>
-            Standard personal WhatsApp accounts do not offer an official automation API. Use{' '}
-            <strong>Manual-Assisted Mode</strong> to keep your normal personal WhatsApp active—AI drafts each stock-verified reply so you send with one tap via{' '}
-            <span className="font-mono text-xs">wa.me</span>. For full automatic replies, switch to{' '}
-            <strong>WhatsApp Business Cloud API</strong> using a dedicated Meta Cloud API number.
+            Use <strong>Auto-Chat Link</strong> (in the <strong>Catalog</strong> tab) on your WhatsApp Status—buyers tap your link, answer every product-specific question automatically using StatusDesk&apos;s free built-in engine (zero OpenAI or paid WhatsApp API fees), and send their confirmed order to your personal WhatsApp and Orders queue.
+          </p>
+          <p className="text-xs text-slate-500">
+            Standard personal WhatsApp numbers cannot receive automated server webhooks. For direct in-WhatsApp auto-replies, Meta offers a free Cloud API tier (1,000 service conversations/month) using a dedicated business number.
           </p>
         </div>
       </div>
@@ -270,6 +273,50 @@ export function IntegrationsView({
                 <p>2. In Meta App Dashboard → WhatsApp → Configuration, paste the WhatsApp Callback URL above, enter your WHATSAPP_VERIFY_TOKEN, and subscribe to the <span className="font-mono">messages</span> field.</p>
                 <p>3. Add WHATSAPP_APP_SECRET, WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, and OPENAI_API_KEY in environment secrets, then switch mode to WhatsApp Cloud API.</p>
               </div>
+              {status.whatsappCloudConfigured && (
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <p className="font-semibold text-slate-800">Test Outbound Cloud API Send</p>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={testPhone}
+                      onChange={(e) => setTestPhone(e.target.value)}
+                      placeholder="Recipient phone (e.g. 919408004484)"
+                      className="flex-1 px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      disabled={testingWa || !testPhone.trim()}
+                      onClick={async () => {
+                        setTestingWa(true);
+                        setTestWaResult(null);
+                        try {
+                          const r = await api.testWhatsAppCloud(testPhone.trim());
+                          setTestWaResult({
+                            ok: true,
+                            msg: `Sent! Message ID: ${r.externalMessageId || 'ok'}`,
+                          });
+                        } catch (err) {
+                          setTestWaResult({
+                            ok: false,
+                            msg: err instanceof Error ? err.message : 'Test send failed.',
+                          });
+                        } finally {
+                          setTestingWa(false);
+                        }
+                      }}
+                      className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg whitespace-nowrap"
+                    >
+                      {testingWa ? 'Sending...' : 'Test Send'}
+                    </button>
+                  </div>
+                  {testWaResult && (
+                    <p className={testWaResult.ok ? 'text-emerald-700 font-medium' : 'text-red-700 font-medium'}>
+                      {testWaResult.msg}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
