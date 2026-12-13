@@ -1,0 +1,90 @@
+{
+  "name": "StatusDesk 01 - WhatsApp Inbound Sales Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-inbound-bridge",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-in",
+      "name": "Inbound Message Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.STATUSDESK_APP_URL}}/api/webhooks/n8n/inbound",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Webhook-Secret",
+              "value": "={{$env.N8N_API_SHARED_SECRET}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messageId\": \"{{$json.body.messageId || $json.executionId}}\",\n  \"customerPhone\": \"{{$json.body.customerPhone}}\",\n  \"customerName\": \"{{$json.body.customerName || 'Customer'}}\",\n  \"messageText\": \"{{$json.body.messageText}}\",\n  \"channel\": \"{{$json.body.channel || 'whatsapp_cloud'}}\"\n}",
+        "options": {}
+      },
+      "id": "node-call-backend",
+      "name": "Process Sales Turn",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{Boolean($json.submittedOrder)}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "node-if-submitted",
+      "name": "Order Submitted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [760, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, replyText: $json.replyText, orderCode: $json.submittedOrder ? $json.submittedOrder.orderCode : null, reviewPageUrl: $json.reviewPageUrl } }}"
+      },
+      "id": "node-respond",
+      "name": "Respond to Caller",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1040, 300]
+    }
+  ],
+  "connections": {
+    "Inbound Message Webhook": {
+      "main": [[{ "node": "Process Sales Turn", "type": "main", "index": 0 }]]
+    },
+    "Process Sales Turn": {
+      "main": [[{ "node": "Order Submitted?", "type": "main", "index": 0 }]]
+    },
+    "Order Submitted?": {
+      "main": [
+        [{ "node": "Respond to Caller", "type": "main", "index": 0 }],
+        [{ "node": "Respond to Caller", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

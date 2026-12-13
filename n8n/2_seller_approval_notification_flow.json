@@ -1,0 +1,71 @@
+{
+  "name": "StatusDesk 02 - Seller Order Approval Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "statusdesk-order-pending",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-order-pending",
+      "name": "Order Pending Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "msg-text",
+              "name": "formattedAlert",
+              "value": "={{ 'New Order: ' + $json.body.order.orderCode + '\\nCustomer: ' + $json.body.order.customerName + ' (' + $json.body.order.customerPhone + ')\\nProduct: ' + $json.body.order.productName + ' x' + $json.body.order.quantity + '\\nTotal: ' + $json.body.order.currency + ' ' + $json.body.order.totalAmount + '\\n\\nApprove or Reject (one-time link):\\n' + $json.body.reviewPageUrl }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "node-format-alert",
+      "name": "Format Seller Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{$env.WHATSAPP_PHONE_NUMBER_ID}}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.WHATSAPP_ACCESS_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{$env.SELLER_WHATSAPP_NUMBER}}\",\n  \"type\": \"text\",\n  \"text\": { \"body\": \"{{$json.formattedAlert}}\" }\n}",
+        "options": {}
+      },
+      "id": "node-send-seller-wa",
+      "name": "Send Alert to Seller WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 300]
+    }
+  ],
+  "connections": {
+    "Order Pending Webhook": {
+      "main": [[{ "node": "Format Seller Alert", "type": "main", "index": 0 }]]
+    },
+    "Format Seller Alert": {
+      "main": [[{ "node": "Send Alert to Seller WhatsApp", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

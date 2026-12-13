@@ -1,0 +1,4 @@
+sku,name,category,description,base_price,currency,stock_quantity,active,questions
+"MUG-CER-01","Speckled Stoneware Mug","Kitchen & Home","Hand-glazed 350ml ceramic mug safe for dishwasher and microwave.","24.00","USD","30","true","Glaze Colour:choice:Sandstone|Slate Blue|Sage; Quantity:number"
+"TECH-HUB-02","USB-C 7-in-1 Aluminum Hub","Electronics","4K HDMI, 100W PD charging, SD/TF card reader, and dual USB 3.0 ports.","49.00","USD","18","true","Finish:choice:Space Gray|Silver; Cable Length:choice:15cm|30cm; Quantity:number"
+"SKIN-BALM-03","Botanical Lip & Hand Balm Duo","Beauty & Care","Cold-pressed shea and calendula moisture balm set.","19.50","USD","40","true","Scent:choice:Unscented|Eucalyptus Mint|Sweet Orange; Gift Wrap:choice:Yes|No; Quantity:number"

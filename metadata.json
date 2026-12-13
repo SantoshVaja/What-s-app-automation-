@@ -1,0 +1,6 @@
+{
+  "name": "StatusDesk — AI WhatsApp Sales Automation",
+  "description": "Generic AI-powered WhatsApp Status sales assistant with configurable product question flows, CSV/Excel catalog management, stock-safe order approvals, n8n workflows, and Render deployment support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

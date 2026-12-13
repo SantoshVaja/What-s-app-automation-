@@ -1,0 +1,69 @@
+databases:
+  - name: statusdesk-postgres
+    plan: free
+    databaseName: statusdesk
+    user: statusdesk_user
+
+services:
+  - type: web
+    name: statusdesk-sales-app
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: APP_URL
+        sync: false
+      - key: SELLER_ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: DATABASE_URL
+        fromDatabase:
+          name: statusdesk-postgres
+          property: connectionString
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: SELLER_WHATSAPP_NUMBER
+        sync: false
+      - key: N8N_ORDER_WEBHOOK_URL
+        sync: false
+      - key: N8N_DECISION_WEBHOOK_URL
+        sync: false
+      - key: N8N_API_SHARED_SECRET
+        generateValue: true
+
+  - type: web
+    name: statusdesk-n8n
+    runtime: image
+    image:
+      url: docker.n8n.io/n8nio/n8n:latest
+    plan: starter
+    envVars:
+      - key: N8N_PORT
+        value: 5678
+      - key: N8N_HOST
+        sync: false
+      - key: WEBHOOK_URL
+        sync: false
+      - key: N8N_ENCRYPTION_KEY
+        generateValue: true
+      - key: STATUSDESK_APP_URL
+        sync: false
+      - key: N8N_API_SHARED_SECRET
+        sync: false

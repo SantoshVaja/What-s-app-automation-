@@ -1,0 +1,49 @@
+{
+  "name": "StatusDesk 03 - Customer Approval Decision Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "statusdesk-order-decided",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-decision-in",
+      "name": "Order Decided Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{$env.WHATSAPP_PHONE_NUMBER_ID}}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.WHATSAPP_ACCESS_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{$json.body.order.customerPhone}}\",\n  \"type\": \"text\",\n  \"text\": { \"body\": \"{{$json.body.customerNotificationText}}\" }\n}",
+        "options": {}
+      },
+      "id": "node-notify-customer",
+      "name": "Notify Customer via WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [540, 300]
+    }
+  ],
+  "connections": {
+    "Order Decided Webhook": {
+      "main": [[{ "node": "Notify Customer via WhatsApp", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
